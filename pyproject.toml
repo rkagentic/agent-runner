@@ -1,0 +1,84 @@
+[project]
+name = "agent-runner"
+version = "0.1.0"
+description = "Durable Claude tool-use agent runs on Celery, with persisted steps, crash resume and human approval."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "rkagentic" }]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "anthropic>=2.18.0",
+    "celery[redis]>=5.7.0",
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "pglast>=8.9",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "redis>=8.2.0",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-timeout>=2.4.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "RUF", "S", "BLE", "C4", "PT", "PIE", "RET", "PL", "ASYNC",
+]
+ignore = [
+    "PLR0913", # explicit keyword-only signatures are preferred over parameter objects here
+    "PLR2004", # magic values in comparisons
+    "PLR0911", # too many return statements: the loop's exits are explicit on purpose
+    "PLR0912", # too many branches
+    "PLC0415", # deferred imports break import cycles between the API, tasks and runtime
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "S603", "S607", "S608", "PLR0915"]
+"migrations/**" = ["E501", "S608"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "migrations"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-ra"]
+markers = [
+    "integration: needs PostgreSQL and Redis (TEST_DATABASE_URL / TEST_REDIS_URL)",
+    "worker: starts real Celery worker processes (implies integration)",
+]
+timeout = 180
