@@ -1,6 +1,6 @@
 # One image for the API, the Celery worker and Celery beat (the command differs per service).
 
-FROM ghcr.io/astral-sh/uv:0.11.7 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 FROM python:3.13-slim AS build
 COPY --from=uv /uv /bin/uv
