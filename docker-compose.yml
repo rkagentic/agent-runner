@@ -1,0 +1,89 @@
+# Local stack: PostgreSQL, Redis, migrations, API, Celery worker and Celery beat.
+# Host ports: API 8100, PostgreSQL 5442, Redis 6390.
+name: agent-runner
+
+x-app: &app
+  # Built once (by the migrate service below) and shared by migrate, api, worker and beat.
+  image: agent-runner:local
+  pull_policy: never
+  restart: unless-stopped
+  environment:
+    APP_ENV: ${APP_ENV:-production}
+    MODEL_BACKEND: ${MODEL_BACKEND:-anthropic}
+    DATABASE_URL: postgresql+psycopg://agent_runner:${POSTGRES_PASSWORD:-agent_runner_dev}@postgres:5432/agent_runner
+    READONLY_DATABASE_URL: postgresql+psycopg://agent_runner_readonly:${READONLY_DB_PASSWORD:-readonly_dev}@postgres:5432/agent_runner
+    REDIS_URL: redis://redis:6379/0
+    # Passed through from your shell or .env only when set.
+    ANTHROPIC_API_KEY:
+    ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+    ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-high}
+    ANTHROPIC_REFUSAL_FALLBACKS: ${ANTHROPIC_REFUSAL_FALLBACKS:-default}
+    HTTP_GET_ALLOWED_DOMAINS: ${HTTP_GET_ALLOWED_DOMAINS:-example.com}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent_runner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_runner_dev}
+      POSTGRES_DB: agent_runner
+    ports:
+      - "5442:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_runner -d agent_runner"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    ports:
+      - "6390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    build: .
+    pull_policy: build
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["uvicorn", "agent_runner.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8100:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "agent_runner.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    # Give running steps time to finish on `docker compose stop` (warm shutdown).
+    stop_grace_period: 60s
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "agent_runner.celery_app:celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+
+volumes:
+  pgdata:

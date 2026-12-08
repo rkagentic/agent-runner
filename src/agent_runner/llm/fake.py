@@ -43,14 +43,18 @@ from agent_runner.llm.base import ModelCallAbortedError, ModelRequest, ModelTurn
 FAKE_MODEL_NAME = "fake-scripted-model"
 _API_URL = "https://api.anthropic.invalid/v1/messages"
 
+# The default demo script pauses briefly before each turn so progress can be watched live
+# (GET /runs/{id}/events) in local development.
 DEFAULT_SCRIPT: list[dict[str, Any]] = [
     {
+        "delay_seconds": 0.5,
         "content": [
             {"type": "thinking", "thinking": "Look at the schema first.", "signature": "fake"},
             {"type": "tool_use", "name": "describe_schema", "input": {}},
-        ]
+        ],
     },
     {
+        "delay_seconds": 0.5,
         "content": [
             {
                 "type": "tool_use",
@@ -63,9 +67,10 @@ DEFAULT_SCRIPT: list[dict[str, Any]] = [
                     )
                 },
             }
-        ]
+        ],
     },
     {
+        "delay_seconds": 0.5,
         "content": [
             {
                 "type": "text",
@@ -74,7 +79,7 @@ DEFAULT_SCRIPT: list[dict[str, Any]] = [
                     "with the most revenue in the fictional sample data."
                 ),
             }
-        ]
+        ],
     },
 ]
 

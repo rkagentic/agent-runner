@@ -34,3 +34,8 @@ def test_domain_list_is_parsed_from_a_comma_separated_string() -> None:
 def test_retry_cap_must_stay_below_visibility_timeout() -> None:
     with pytest.raises(ValidationError, match="VISIBILITY_TIMEOUT"):
         Settings(model_retry_cap_seconds=3600, celery_visibility_timeout_seconds=600, **URLS)  # type: ignore[arg-type]
+
+
+def test_lease_must_stay_below_visibility_timeout() -> None:
+    with pytest.raises(ValidationError, match="LEASE_SECONDS"):
+        Settings(lease_seconds=900, celery_visibility_timeout_seconds=600, **URLS)  # type: ignore[arg-type]

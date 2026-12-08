@@ -97,11 +97,15 @@ class Settings(BaseSettings):
             raise ValueError("DEFAULT_MAX_STEPS must not exceed MAX_STEPS_LIMIT")
         if self.default_run_timeout_seconds > self.max_run_timeout_seconds:
             raise ValueError("DEFAULT_RUN_TIMEOUT_SECONDS must not exceed MAX_RUN_TIMEOUT_SECONDS")
+        # Celery retries with a countdown (backoff, or waiting out another worker's lease) stay
+        # unacked in Redis while they wait; they must be due before the visibility timeout.
         if self.model_retry_cap_seconds >= self.celery_visibility_timeout_seconds:
             raise ValueError(
                 "MODEL_RETRY_CAP_SECONDS must be below CELERY_VISIBILITY_TIMEOUT_SECONDS, "
                 "otherwise Redis redelivers countdown tasks before they are due"
             )
+        if self.lease_seconds >= self.celery_visibility_timeout_seconds:
+            raise ValueError("LEASE_SECONDS must be below CELERY_VISIBILITY_TIMEOUT_SECONDS")
         return self
 
     @property
