@@ -9,9 +9,9 @@ authors = [{ name = "rkagentic" }]
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
-    "anthropic>=2.18.0",
+    "anthropic>=2.20.0",
     "celery[redis]>=5.7.0",
-    "fastapi>=0.165.2",
+    "fastapi>=0.168.0",
     "httpx>=0.29.0",
     "pglast>=8.9",
     "psycopg[binary]>=3.3.10",
@@ -32,7 +32,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-timeout>=2.4.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
 ]
 
 [tool.uv]
